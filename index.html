@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>StudyMate — PDF Q&A</title>
+    <style>
+         :root {
+            --bg: #0f1724;
+            --card: #0b1220;
+            --muted: #9aa7bc;
+            --accent: #7dd3fc;
+            --glass: rgba(255, 255, 255, 0.03);
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            font-family: Inter, ui-sans-serif, system-ui, Segoe UI, Roboto, "Helvetica Neue", Arial;
+        }
+
+        body {
+            background: linear-gradient(180deg, #071025 0%, #081229 60%);
+            color: #e6eef8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 28px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 6px 18px rgba(2, 6, 23, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
+
+        header h1 {
+            font-size: 20px;
+            margin: 0;
+            letter-spacing: 0.2px;
+        }
+
+        header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 420px 1fr;
+            gap: 18px;
+        }
+
+        .upload-area {
+            background: var(--glass);
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px dashed rgba(125, 211, 252, 0.08);
+        }
+
+        .file-info {
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 8px;
+        }
+
+        .controls {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: linear-gradient(180deg, #0ea5e9, #0284c7);
+            border: none;
+            color: #04212b;
+            padding: 10px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn.secondary {
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid rgba(125, 211, 252, 0.12);
+        }
+
+        .btn.ghost {
+            background: transparent;
+            border: 1px dashed rgba(255, 255, 255, 0.04);
+            color: var(--muted);
+        }
+
+        .input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            background: transparent;
+            color: inherit;
+        }
+
+        .sidebar-list {
+            margin-top: 12px;
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .main {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            padding: 14px;
+            border-radius: 10px;
+            min-height: 520px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .result {
+            background: #021324;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+        }
+
+        .meta {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .highlight {
+            background: rgba(125, 211, 252, 0.08);
+            padding: 6px;
+            border-radius: 6px;
+            display: block;
+            margin-top: 8px;
+            color: var(--accent);
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.08);
+            border-top-color: var(--accent);
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        footer {
+            margin-top: 14px;
+            text-align: right;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        @media (max-width:980px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="card">
+            <header>
+                <div>
+                    <h1>StudyMate — AI PDF Q&amp;A</h1>
+                    <p>Your document-tethered study assistant. Upload a PDF, ask questions, get grounded answers with sources.</p>
+                </div>
+                <div class="meta">Status: <span id="status">Idle</span></div>
+            </header>
+
+            <div class="grid">
+                <!-- LEFT: Upload & Quick Actions -->
+                <div>
+                    <div class="upload-area">
+                        <label style="display:block; font-weight:700; margin-bottom:8px;">Upload PDF</label>
+                        <input id="fileInput" type="file" accept="application/pdf" />
+                        <div class="file-info" id="fileInfo">No file selected.</div>
+
+                        <div style="margin-top:12px;">
+                            <label style="display:block; font-weight:700; margin-bottom:6px;">Chunk size (chars)</label>
+                            <input id="chunkSize" class="input" type="number" value="1000" min="200" max="5000" />
+                        </div>
+
+                        <div class="controls">
+                            <button id="uploadBtn" class="btn">Upload & Ingest</button>
+                            <button id="clearBtn" class="btn secondary">Clear</button>
+                        </div>
+
+                        <div class="sidebar-list">
+                            <div><strong>Upload notes:</strong> The frontend sends the PDF to the backend which should run OCR/extraction, chunking, embed indexing (FAISS/Milvus/Pinecone). The backend should return a document id.</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:12px;" class="card" id="docMeta" hidden>
+                        <div style="font-weight:700">Document</div>
+                        <div id="docName" class="file-info"></div>
+                        <div id="docStats" class="file-info"></div>
+                        <div style="margin-top:8px;" class="controls">
+                            <button id="summarizeBtn" class="btn ghost">Summarize</button>
+                            <button id="flashcardBtn" class="btn ghost">Generate Flashcards</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT: Q&A, Results -->
+                <div>
+                    <div class="main">
+                        <div class="toolbar">
+                            <input id="questionInput" class="input" placeholder="Type your question about the uploaded PDF..." />
+                            <button id="askBtn" class="btn">Ask</button>
+                        </div>
+
+                        <div id="resultsArea">
+                            <div class="result" style="text-align:center; color:var(--muted);">
+                                Upload a PDF and ask a question to get started.
+                            </div>
+                        </div>
+
+                        <footer>
+                            <span style="margin-right:12px;">Model: ibm-granite/granite-3.3-2b-instruct</span>
+                            <span>Frontend ready</span>
+                        </footer>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /*
+          Frontend expectations (backend must implement):
+          1) POST /api/upload  -> multipart/form-data {file: pdf, chunk_size: int}
+             -> returns JSON { doc_id: str, name: str, num_chunks: int, text_preview: str }
+             Backend responsibility: extract text, clean, chunk into chunk_size (chars), create embeddings, save into vector DB.
+          2) POST /api/ask -> JSON { doc_id: str, question: str, top_k: int }
+             -> returns JSON { answer: str, sources: [{page:int, snippet:str, score:float}], used_chunks: [idx,...] }
+             Backend responsibility: retrieve top_k chunks, create prompt with context and call Granite model (or other LLM), return grounded answer + sources.
+          3) POST /api/summarize -> JSON { doc_id: str, level: 'chapter'|'short' }
+             -> returns { summary: str }
+          4) POST /api/flashcards -> JSON { doc_id: str, num_cards: int }
+             -> returns { flashcards: [{q: str, a: str}, ...] }
+        */
+
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const fileInfo = document.getElementById('fileInfo');
+        const docMeta = document.getElementById('docMeta');
+        const docName = document.getElementById('docName');
+        const docStats = document.getElementById('docStats');
+        const statusEl = document.getElementById('status');
+
+        const questionInput = document.getElementById('questionInput');
+        const askBtn = document.getElementById('askBtn');
+        const resultsArea = document.getElementById('resultsArea');
+        const summarizeBtn = document.getElementById('summarizeBtn');
+        const flashcardBtn = document.getElementById('flashcardBtn');
+        const chunkSizeInput = document.getElementById('chunkSize');
+
+        let currentDoc = null; // {doc_id, name, num_chunks, preview}
+
+        /* Util: show status */
+        function setStatus(s) {
+            statusEl.textContent = s;
+        }
+
+        /* Util: create result card */
+        function addResult(htmlContent, meta) {
+            const card = document.createElement('div');
+            card.className = 'result';
+            card.innerHTML = htmlContent;
+            if (meta) {
+                const m = document.createElement('div');
+                m.className = 'meta';
+                m.textContent = meta;
+                card.appendChild(m);
+            }
+            resultsArea.prepend(card);
+        }
+
+        /* Upload handler */
+        uploadBtn.addEventListener('click', async() => {
+            if (!fileInput.files.length) {
+                alert('Please select a PDF to upload.');
+                return;
+            }
+            const file = fileInput.files[0];
+            const chunkSize = parseInt(chunkSizeInput.value || '1000', 10);
+            setStatus('Uploading...');
+            uploadBtn.disabled = true;
+
+            try {
+                const form = new FormData();
+                form.append('file', file);
+                form.append('chunk_size', chunkSize);
+
+                // NOTE: Change endpoint to your backend URL
+                const resp = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: form
+                });
+
+                if (!resp.ok) throw new Error('Upload failed: ' + resp.statusText);
+                const data = await resp.json();
+
+                // Expected response: {doc_id, name, num_chunks, text_preview}
+                currentDoc = data;
+                fileInfo.textContent = `Selected: ${file.name} (${Math.round(file.size/1024)} KB)`;
+                docMeta.hidden = false;
+                docName.textContent = data.name || file.name;
+                docStats.textContent = `Chunks indexed: ${data.num_chunks || '—'}`;
+                addResult(`<strong>Upload successful</strong><div class="highlight">Document id: ${data.doc_id}</div>`, 'Upload completed');
+                setStatus('Document ingested');
+            } catch (err) {
+                console.error(err);
+                alert('Upload error: ' + err.message);
+                setStatus('Error');
+            } finally {
+                uploadBtn.disabled = false;
+            }
+        });
+
+        /* Clear handler */
+        clearBtn.addEventListener('click', () => {
+            fileInput.value = '';
+            fileInfo.textContent = 'No file selected.';
+            docMeta.hidden = true;
+            currentDoc = null;
+            resultsArea.innerHTML = `<div class="result" style="text-align:center; color:var(--muted);">Upload a PDF and ask a question to get started.</div>`;
+            setStatus('Idle');
+        });
+
+        /* Ask handler */
+        askBtn.addEventListener('click', async() => {
+            const q = questionInput.value.trim();
+            if (!q) {
+                alert('Please type a question.');
+                return;
+            }
+            if (!currentDoc) {
+                alert('Please upload and ingest a PDF first.');
+                return;
+            }
+
+            askBtn.disabled = true;
+            setStatus('Querying model...');
+            addResult(`<div style="display:flex;gap:8px;align-items:center;"><span class="spinner"></span> Asking: ${escapeHtml(q)}</div>`, 'In progress');
+
+            try {
+                const payload = {
+                    doc_id: currentDoc.doc_id,
+                    question: q,
+                    top_k: 4
+                };
+                const resp = await fetch('/api/ask', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                if (!resp.ok) throw new Error(await resp.text());
+                const data = await resp.json();
+                // expected: {answer, sources: [{page, snippet, score}], used_chunks: [...]}
+                const answerHtml = `
+      <div><strong>Q:</strong> ${escapeHtml(q)}</div>
+      <div style="margin-top:8px;"><strong>Answer:</strong><div style="margin-top:6px;">${nl2br(escapeHtml(data.answer || 'No answer returned'))}</div></div>
+      ${renderSources(data.sources)}
+    `;
+                addResult(answerHtml, 'Model response');
+                setStatus('Idle');
+            } catch (err) {
+                console.error(err);
+                addResult(`<strong>Error</strong><div>${escapeHtml(err.message || err.toString())}</div>`, 'Failed');
+                setStatus('Error');
+            } finally {
+                askBtn.disabled = false;
+            }
+        });
+
+        /* Summarize handler */
+        summarizeBtn.addEventListener('click', async() => {
+            if (!currentDoc) {
+                alert('Upload a document first.');
+                return;
+            }
+            summarizeBtn.disabled = true;
+            setStatus('Summarizing...');
+            addResult(`<div style="display:flex;gap:8px;align-items:center;"><span class="spinner"></span> Generating summary...</div>`, 'In progress');
+
+            try {
+                const resp = await fetch('/api/summarize', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        doc_id: currentDoc.doc_id,
+                        level: 'short'
+                    })
+                });
+                if (!resp.ok) throw new Error(await resp.text());
+                const data = await resp.json();
+                addResult(`<div><strong>Summary:</strong><div style="margin-top:6px;">${nl2br(escapeHtml(data.summary || 'No summary'))}</div></div>`, 'Summary');
+                setStatus('Idle');
+            } catch (err) {
+                console.error(err);
+                addResult(`<strong>Summary error</strong><div>${escapeHtml(err.message || err.toString())}</div>`, 'Failed');
+                setStatus('Error');
+            } finally {
+                summarizeBtn.disabled = false;
+            }
+        });
+
+        /* Flashcards handler */
+        flashcardBtn.addEventListener('click', async() => {
+            if (!currentDoc) {
+                alert('Upload a document first.');
+                return;
+            }
+            flashcardBtn.disabled = true;
+            setStatus('Generating flashcards...');
+            addResult(`<div style="display:flex;gap:8px;align-items:center;"><span class="spinner"></span> Generating flashcards...</div>`, 'In progress');
+
+            try {
+                const resp = await fetch('/api/flashcards', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        doc_id: currentDoc.doc_id,
+                        num_cards: 8
+                    })
+                });
+                if (!resp.ok) throw new Error(await resp.text());
+                const data = await resp.json();
+                // expected: {flashcards: [{q,a}, ...]}
+                let html = '<div><strong>Flashcards</strong><ol>';
+                (data.flashcards || []).forEach(fc => {
+                    html += `<li><div style="font-weight:700;margin-bottom:4px;">Q: ${escapeHtml(fc.q)}</div><div>A: ${escapeHtml(fc.a)}</div></li>`;
+                });
+                html += '</ol></div>';
+                addResult(html, 'Flashcards generated');
+                setStatus('Idle');
+            } catch (err) {
+                console.error(err);
+                addResult(`<strong>Flashcards error</strong><div>${escapeHtml(err.message || err.toString())}</div>`, 'Failed');
+                setStatus('Error');
+            } finally {
+                flashcardBtn.disabled = false;
+            }
+        });
+
+        /* Helpers */
+        function renderSources(sources) {
+            if (!sources || !sources.length) return '';
+            let html = '<div style="margin-top:8px;"><strong>Sources:</strong>';
+            sources.forEach(s => {
+                html += `<div class="highlight">Page: ${escapeHtml(String(s.page || '—'))} — ${escapeHtml(truncate(s.snippet || '', 180))} <span style="color:var(--muted); font-size:12px;">(score: ${Number(s.score||0).toFixed(3)})</span></div>`;
+            });
+            html += '</div>';
+            return html;
+        }
+
+        function escapeHtml(s) {
+            return String(s || '').replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[m]));
+        }
+
+        function nl2br(s) {
+            return (s || '').replace(/\n/g, '<br/>');
+        }
+
+        function truncate(s, n) {
+            if (!s) return '';
+            return s.length > n ? s.slice(0, n) + '…' : s;
+        }
+    </script>
+</body>
+
+</html>
